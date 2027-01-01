@@ -1,94 +1,121 @@
-# 📥 ReelsFetch: Telegram video downloader bot
+<div align="center">
 
-ReelsFetch is a Telegram bot that downloads videos from **Instagram**, **Facebook** and **YouTube**. Send it a link and it sends the video back in the chat.
+# ReelsFetch
 
-Try it: [@ReelFetchBot](https://t.me/ReelFetchBot)
+**A Telegram bot that downloads videos from Instagram, Facebook and YouTube.**
 
-## ✨ Features
+[![CI](https://github.com/Keeththi2003/ReelsFetch/actions/workflows/ci.yml/badge.svg)](https://github.com/Keeththi2003/ReelsFetch/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![yt-dlp](https://img.shields.io/badge/powered%20by-yt--dlp-red)](https://github.com/yt-dlp/yt-dlp)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](Dockerfile)
+[![Telegram](https://img.shields.io/badge/Telegram-@ReelFetchBot-26A5E4?logo=telegram&logoColor=white)](https://t.me/ReelFetchBot)
 
-- **Instagram:** reels, posts, IGTV, and carousels (up to 10 items, sent as an album)
-- **Facebook:** videos, reels and `fb.watch` links
-- **YouTube:** videos and Shorts (720p or lower, so files stay under Telegram's limit)
-- Finds links anywhere in a message, including hidden text links and captions
-- Sends each video as a reply, with a live status message (`⏳ Downloading…` → `📤 Uploading…`)
-- Remembers videos it already sent, so the same link is sent again instantly without re-downloading
-- Clear error messages: private post, too large, removed, rate-limited
-- Rate limits per user and a download queue, so one user can't overload the server
-- Webhook mode with secret-token checking for production, or long polling for local development
+[Try the bot](https://t.me/ReelFetchBot) · [Report a bug](https://github.com/Keeththi2003/ReelsFetch/issues) · [Request a feature](https://github.com/Keeththi2003/ReelsFetch/issues)
 
-## 🧱 How it works
+</div>
+
+---
+
+## Overview
+
+ReelsFetch lets users download public videos by sending a link to a Telegram bot. The bot downloads the media with [yt-dlp](https://github.com/yt-dlp/yt-dlp), then sends the file back to the chat as a reply to the original message.
+
+## Features
+
+- **Multi-platform:** Instagram, Facebook and YouTube from one bot.
+- **Albums:** carousels are sent as a Telegram media group.
+- **Smart link parsing:** finds links in text, captions and hidden text links. Look-alike domains are rejected.
+- **Progress feedback:** status messages while the download and upload run.
+- **Caching:** links that were already delivered are re-sent instantly, without downloading again.
+- **Abuse protection:** per-user rate limiting and a global download queue.
+- **Secure webhooks:** every update is verified against a secret token.
+- **Self-contained:** `npm install` provides yt-dlp and ffmpeg, so no system packages are needed.
+
+## Supported Platforms
+
+| Platform  | Content                                |
+| --------- | -------------------------------------- |
+| Instagram | Reels, posts, IGTV, carousels          |
+| Facebook  | Videos, reels, `fb.watch` links        |
+| YouTube   | Videos, Shorts                         |
+
+Videos are delivered as MP4 at up to 720p, within Telegram's 50 MB upload limit for bots.
+
+## Architecture
 
 ```
-Telegram ──► src/server.js (Express: webhook or polling)
-                 │
-                 ▼
-             src/bot.js ──► src/urls.js        (find + validate link)
-                 │
-                 ▼
-             src/downloader.js ──► yt-dlp (+ ffmpeg) ──► temp file ──► Telegram upload
+Telegram --> server.js --> bot.js --> urls.js        (link detection)
+                             |
+                             +------> downloader.js  (yt-dlp, ffmpeg)
+                             |
+                             +------> Telegram upload, file_id cache
 ```
 
-Downloads use [yt-dlp](https://github.com/yt-dlp/yt-dlp), an open-source downloader. `npm install` fetches the standalone yt-dlp binary into `./bin` and an ffmpeg binary through `ffmpeg-static`. You don't need to install Python.
+## Getting Started
 
-## 🔧 Setup
+### Prerequisites
 
-Requirements: **Node.js 20 or newer**. Node 18 runs the bot, but YouTube needs Node 20+ for yt-dlp's JavaScript runtime.
+- [Node.js](https://nodejs.org) 20 or newer
+- A bot token from [@BotFather](https://t.me/BotFather)
+
+### Installation
 
 ```bash
 git clone https://github.com/Keeththi2003/ReelsFetch.git
 cd ReelsFetch
 npm install
-cp .env.example .env   # then put your BOT_TOKEN in .env
+cp .env.example .env
+```
+
+Set `BOT_TOKEN` in `.env`. The other available options are listed in [.env.example](.env.example).
+
+### Usage
+
+```bash
 npm start
 ```
 
-If `WEBHOOK_URL` is empty, the bot uses long polling. That works on any machine, with no public URL needed.
+Without `WEBHOOK_URL`, the bot uses long polling, which needs no public URL. To use webhooks, set `WEBHOOK_URL` to the server's public HTTPS address.
 
-### Configuration (`.env`)
+## Deployment
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `BOT_TOKEN` | required | Token from [@BotFather](https://t.me/BotFather) |
-| `WEBHOOK_URL` | empty (polling) | Public `https://` base URL. The bot registers `/telegram/webhook` under it. |
-| `WEBHOOK_SECRET` | random per start | Secret Telegram sends with every update |
-| `PORT` | `4000` | HTTP port (Catalyst's `X_ZOHO_CATALYST_LISTEN_PORT` is used first) |
-| `YTDLP_PATH` | `./bin/yt-dlp` | Use a different yt-dlp |
-| `FFMPEG_PATH` | ffmpeg-static | Use a different ffmpeg |
-| `YTDLP_COOKIES_FILE` | empty | Cookies file for login-walled content (use a throwaway account) |
-| `MAX_FILE_MB` | `50` | Upload limit (Telegram's bot limit is 50 MB) |
-| `TELEGRAM_API_ROOT` | `https://api.telegram.org` | Point at a [self-hosted Bot API server](https://github.com/tdlib/telegram-bot-api) to send files up to 2 GB |
-| `MAX_DURATION_SEC` | `900` | Skip videos longer than this |
-| `DOWNLOAD_TIMEOUT_SEC` | `180` | Kill downloads that take longer than this |
-| `MAX_CONCURRENT_DOWNLOADS` | `2` | Downloads running at once |
-| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SEC` | `5` / `60` | Links per user per window |
-
-## 🚀 Deploy
-
-**Docker (any VPS, Railway, Render, Fly.io):**
+Build and run the bot with Docker:
 
 ```bash
 docker build -t reelsfetch .
-docker run -d --env-file .env -p 4000:4000 reelsfetch
+docker run -d --restart unless-stopped --env-file .env reelsfetch
 ```
 
-**Zoho Catalyst AppSail:** run `npm install` on Linux x64 first, so `bin/yt-dlp` and the ffmpeg binary match the server, then run `catalyst deploy`. Set `BOT_TOKEN` and `WEBHOOK_URL` (your AppSail URL) in the AppSail environment variables.
+The bot needs a long-running server. It is not designed for serverless functions.
 
-> The bot needs a long-running server. It doesn't fit serverless functions such as Vercel, because downloads take longer than their time limits and need a writable disk.
+## Project Structure
 
-## 🛠️ Maintenance
+```
+src/
+├── server.js       HTTP server, webhook and polling setup
+├── bot.js          Telegram handlers and caching
+├── downloader.js   yt-dlp integration and error handling
+├── urls.js         Link extraction and platform detection
+├── limits.js       Rate limiter, queue and LRU cache
+├── config.js       Environment configuration
+└── logger.js       Logging
+```
 
-Sites change often, and yt-dlp ships fixes just as often. If downloads start failing, update it:
+## Testing
 
 ```bash
-npm run update:yt-dlp
+npm test
 ```
 
-Run the tests with `npm test`.
+## Contributing
 
-## ⚠️ Disclaimer
+Contributions are welcome. Fork the repository, create a branch, make sure `npm test` passes, and open a pull request. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
 
-Only download content you have the right to. Respect creators and each platform's terms of service.
+## Disclaimer
 
-## ⭐ Support
+This project is intended for downloading content you have the right to use. Respect content creators and the terms of service of each platform.
 
-If you like this project, ⭐ the repo and share it. Feedback and contributions are welcome.
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE) for details.
