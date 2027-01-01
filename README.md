@@ -4,6 +4,7 @@
 
 **A Telegram bot that downloads videos from Instagram, Facebook and YouTube.**
 
+[![Version](https://img.shields.io/github/v/tag/Keeththi2003/ReelsFetch?sort=semver&label=version)](https://github.com/Keeththi2003/ReelsFetch/tags)
 [![CI](https://github.com/Keeththi2003/ReelsFetch/actions/workflows/ci.yml/badge.svg)](https://github.com/Keeththi2003/ReelsFetch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
