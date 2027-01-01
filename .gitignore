@@ -1,8 +1,10 @@
-# Ignore environment variable files
 .env
+.env.*
+!.env.example
+cookies*.txt
 
-# Ignore node modules
 node_modules/
+bin/
 
-# Ignore logs and temp files
 *.log
+.DS_Store
